@@ -1,0 +1,1 @@
+window.SITE_CONFIG = { SUPABASE_URL: "https://rjtkqnvdgxeowyliwjvq.supabase.co", SUPABASE_ANON_KEY: "sb_publishable_WXdEOSzDZHRO9lzqWIIEZA_lqqaf6cX" };

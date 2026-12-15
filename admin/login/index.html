@@ -1,0 +1,23 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin login</title><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#0b0b0b">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;600&family=Geist+Mono:wght@600&display=swap"><link rel="stylesheet" href="../css/admin.css"></head>
+<body><div class="login"><form id="f" autocomplete="on"><h1>Admin login</h1>
+<label for="e">Email</label><input id="e" type="email" autocomplete="username" required>
+<label for="p">Password</label><div class="pw"><input id="p" type="password" autocomplete="current-password" required><button type="button" id="t">Show</button></div>
+<div class="err-msg" id="m" role="alert"></div><button class="pri" id="b" style="width:100%;margin-top:8px">Sign in</button></form><form id="c" style="display:none;width:100%;max-width:360px"><h1>Two-factor code</h1><label for="code">6-digit code from your authenticator app</label><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required><div class="err-msg" id="m2" role="alert"></div><button class="pri" style="width:100%;margin-top:8px">Verify</button><button type="button" id="o" style="width:100%;margin-top:8px">Cancel</button></form></div><div id="toast"></div>
+<script src="../../js/config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script><script src="../js/common.js"></script>
+<script>(async function(){var sb=DZ.sb,$=function(i){return document.getElementById(i)},fails=0,lock=0;
+async function needs2fa(){var a=(await sb.auth.mfa.getAuthenticatorAssuranceLevel()).data||{};return a.nextLevel==="aal2"&&a.currentLevel!=="aal2"}
+function step2(){$("f").style.display="none";$("c").style.display="block";$("code").focus()}
+var s=(await sb.auth.getSession()).data.session;
+if(s&&await DZ.isAdmin(s.user.id)){if(await needs2fa())step2();else{location.replace("../");return}}
+$("t").onclick=function(){var s=$("p").type==="password";$("p").type=s?"text":"password";$("t").textContent=s?"Hide":"Show"};
+$("f").onsubmit=async function(ev){ev.preventDefault();var m=$("m");m.textContent="";if(Date.now()<lock){m.textContent="Too many attempts. Wait a moment.";return}
+$("b").disabled=true;$("b").textContent="Signing in\u2026";
+try{var r=await sb.auth.signInWithPassword({email:$("e").value.trim(),password:$("p").value});if(r.error)throw r.error;
+if(!(await DZ.isAdmin(r.data.user.id))){await sb.auth.signOut();throw new Error("NOADMIN")}
+if(await needs2fa())step2();else location.replace("../")}
+catch(e){if(++fails>=5){lock=Date.now()+30000;fails=0}m.textContent=e.message==="NOADMIN"?"This account is not authorised for the dashboard.":"Invalid email or password."}
+$("b").disabled=false;$("b").textContent="Sign in"};
+$("c").onsubmit=async function(ev){ev.preventDefault();var m=$("m2");m.textContent="";var fs=((await sb.auth.mfa.listFactors()).data||{}).totp||[];if(!fs.length){m.textContent="No 2FA factor found.";return}
+var r=await sb.auth.mfa.challengeAndVerify({factorId:fs[0].id,code:$("code").value.trim()});if(r.error){m.textContent="Invalid code.";return}location.replace("../")};
+$("o").onclick=async function(){await sb.auth.signOut();location.reload()}})()</script></body></html>
